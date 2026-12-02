@@ -19,6 +19,7 @@ window.addEventListener('scroll', function() {
 
 document.addEventListener('DOMContentLoaded', function() {
   const modalAuth = document.getElementById('modal-auth');
+  const btnFecharModal = document.getElementById('fechar-modal');
   const abasNav = document.getElementById('container-abas');
   const botoesAba = document.querySelectorAll('.aba-btn');
   const conteudosAba = document.querySelectorAll('.conteudo-aba');
@@ -99,15 +100,30 @@ document.addEventListener('DOMContentLoaded', function() {
     });
   }
 
-  // Eventos de abertura e fechamento do modal são centralizados em perfil-global.js.
+  if (btnFecharModal) btnFecharModal.addEventListener('click', fecharModalAuth);
+
+  if (modalAuth) {
+    modalAuth.addEventListener('click', function(e) {
+      if (e.target === modalAuth) fecharModalAuth();
+    });
+  }
+
+  document.addEventListener('keydown', function(e) {
+    if (e.key === 'Escape' && modalAuth && modalAuth.classList.contains('ativo')) {
+      fecharModalAuth();
+    }
+  });
 
   document.addEventListener('click', function(e) {
-    const linkColecao = e.target.closest('.links-navegacao a[href="HTML/colecao.html"], .coluna-links-rodape a[href="HTML/colecao.html"]');
+    const linkColecao = e.target.closest('.links-navegacao a[href*="colecao.html"], .coluna-links-rodape a[href*="colecao.html"]');
     if (!linkColecao) return;
 
-    e.preventDefault();
-    const tipoUsuario = sessionStorage.getItem('tipoUsuario');
-    window.location.href = (tipoUsuario === 'admin') ? 'HTML/colecaoADM.html' : 'HTML/colecao.html';
+    const userAtual = JSON.parse(localStorage.getItem('usuarioLogado'));
+    const isAdmin = (userAtual && userAtual.tipo === 'admin') || sessionStorage.getItem('tipoUsuario') === 'admin';
+    if (isAdmin) {
+      e.preventDefault();
+      window.location.href = 'HTML/colecaoADM.html';
+    }
   });
 
   const formContato = document.getElementById('form-contato-principal');
@@ -253,6 +269,4 @@ document.addEventListener('DOMContentLoaded', function() {
     window.addEventListener('resize', () => centralizarDepoimento(false));
     centralizarDepoimento(false);
   }
-
-  
 });
