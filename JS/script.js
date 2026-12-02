@@ -19,7 +19,6 @@ window.addEventListener('scroll', function() {
 
 document.addEventListener('DOMContentLoaded', function() {
   const modalAuth = document.getElementById('modal-auth');
-  const btnFecharModal = document.getElementById('fechar-modal');
   const abasNav = document.getElementById('container-abas');
   const botoesAba = document.querySelectorAll('.aba-btn');
   const conteudosAba = document.querySelectorAll('.conteudo-aba');
@@ -100,27 +99,7 @@ document.addEventListener('DOMContentLoaded', function() {
     });
   }
 
-  document.addEventListener('click', function(e) {
-    const target = e.target.closest('#btn-entrar-nav, [href="#login"]');
-    if (target) {
-      e.preventDefault();
-      abrirModalAuth('login');
-    }
-  });
-
-  if (btnFecharModal) btnFecharModal.addEventListener('click', fecharModalAuth);
-
-  if (modalAuth) {
-    modalAuth.addEventListener('click', function(e) {
-      if (e.target === modalAuth) fecharModalAuth();
-    });
-  }
-
-  document.addEventListener('keydown', function(e) {
-    if (e.key === 'Escape' && modalAuth && modalAuth.classList.contains('ativo')) {
-      fecharModalAuth();
-    }
-  });
+  // Eventos de abertura e fechamento do modal são centralizados em perfil-global.js.
 
   document.addEventListener('click', function(e) {
     const linkColecao = e.target.closest('.links-navegacao a[href="HTML/colecao.html"], .coluna-links-rodape a[href="HTML/colecao.html"]');
