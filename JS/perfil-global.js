@@ -449,88 +449,152 @@ async function gerarHashSenha(senha, saltHex) {
     }
 
     // ==========================================
-    // PROCESSAMENTO GLOBAL DO CADASTRO
-    // ==========================================
+// PROCESSAMENTO GLOBAL DO CADASTRO
+// ==========================================
 
-    const formCadastroGlobal = document.getElementById("form-cadastro");
+const formCadastroGlobal = document.getElementById("form-cadastro");
 
-    if (formCadastroGlobal && !formCadastroGlobal.dataset.boundCadastro) {
+if (formCadastroGlobal && !formCadastroGlobal.dataset.boundCadastro) {
 
-        formCadastroGlobal.dataset.boundCadastro = "true";
+    formCadastroGlobal.dataset.boundCadastro = "true";
 
-        formCadastroGlobal.addEventListener("submit", function(e) {
+    formCadastroGlobal.addEventListener("submit", async function(e) {
 
-            e.preventDefault();
+        e.preventDefault();
 
-            const nome = document.getElementById("cad-nome");
-            const email = document.getElementById("cad-email");
-            const celular = document.getElementById("cad-celular");
-            const senha = document.getElementById("cad-senha");
-            const confirmar = document.getElementById("cad-confirmar");
-            const btnCadastro = document.getElementById("btn-cadastro-submit");
+        const nome = document.getElementById("cad-nome");
+        const email = document.getElementById("cad-email");
+        const celular = document.getElementById("cad-celular");
+        const senha = document.getElementById("cad-senha");
+        const confirmar = document.getElementById("cad-confirmar");
+        const btnCadastro = document.getElementById("btn-cadastro-submit");
 
-            const erros = [];
+        const erros = [];
 
-            // Validação dos campos obrigatórios
-            if (!nome.value.trim()) erros.push(nome);
+        // Validação dos campos obrigatórios
+        if (!nome.value.trim()) erros.push(nome);
 
-            if (!email.value.trim() || !email.validity.valid) {
-                erros.push(email);
-            }
+        if (!email.value.trim() || !email.validity.valid) {
+            erros.push(email);
+        }
 
-            if (!senha.value) erros.push(senha);
+        if (!senha.value) erros.push(senha);
 
-            // Conferência das senhas
-            if (!confirmar.value || senha.value !== confirmar.value) {
-                erros.push(senha, confirmar);
-            }
+        // Conferência das senhas
+        if (!confirmar.value || senha.value !== confirmar.value) {
+            erros.push(senha, confirmar);
+        }
 
-            // Validação do celular (opcional)
-            const numeroCelular = celular.value.replace(/\D/g, "");
+        // Validação do celular (opcional)
+        const numeroCelular = celular.value.replace(/\D/g, "");
 
-            if (celular.value.trim() && numeroCelular.length !== 11) {
-                erros.push(celular);
-            }
+        if (celular.value.trim() && numeroCelular.length !== 11) {
+            erros.push(celular);
+        }
 
-            // Exibição dos erros
-            if (erros.length > 0) {
+        // Exibição dos erros
+        function destacarErros(campos) {
 
+            if (btnCadastro) {
                 btnCadastro.classList.remove("tremer");
                 void btnCadastro.offsetWidth;
                 btnCadastro.classList.add("tremer");
-
-                [...new Set(erros)].forEach(campo => {
-
-                    campo.classList.add("input-erro");
-
-                    campo.addEventListener("input", () => {
-                        campo.classList.remove("input-erro");
-                    }, { once: true });
-
-                });
-
-                setTimeout(() => {
-                    btnCadastro.classList.remove("tremer");
-                }, 450);
-
-                return;
             }
 
-            // Criação do usuário
-            const novoUsuario = {
+            [...new Set(campos)].filter(Boolean).forEach(campo => {
+
+                campo.classList.add("input-erro");
+
+                campo.addEventListener("input", () => {
+                    campo.classList.remove("input-erro");
+                }, { once: true });
+
+            });
+
+            setTimeout(() => {
+                btnCadastro?.classList.remove("tremer");
+            }, 450);
+        }
+
+        if (erros.length > 0) {
+            destacarErros(erros);
+            return;
+        }
+
+        const emailNormalizado = email.value.trim().toLowerCase();
+
+        // Recupera as contas já cadastradas
+        const usuarios = obterUsuariosCadastrados();
+
+        // Impede o cadastro de um e-mail já utilizado
+        if (usuarios.some(usuario => usuario.email === emailNormalizado)) {
+
+            destacarErros([email]);
+
+            notificarGlobal("Este e-mail já possui uma conta cadastrada.");
+
+            return;
+        }
+
+        // Verifica se o navegador permite gerar hashes
+        if (!window.crypto || !window.crypto.subtle || !window.crypto.getRandomValues) {
+
+            notificarGlobal("Não foi possível proteger a senha. Acesse o site por HTTPS ou localhost.");
+
+            return;
+        }
+
+        btnCadastro.disabled = true;
+
+        try {
+
+            // Gera salt e hash da senha
+            const saltSenha = gerarSaltSenha();
+            const hashSenha = await gerarHashSenha(senha.value, saltSenha);
+
+            // Cria os dados permanentes da conta
+            const idUsuario = `usuario-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
+
+            const fotoUsuario = `https://ui-avatars.com/api/?name=${encodeURIComponent(nome.value.trim())}&background=178195&color=fff`;
+
+            const contaPersistente = {
+                id: idUsuario,
                 nome: nome.value.trim(),
-                email: email.value.trim().toLowerCase(),
+                email: emailNormalizado,
                 telefone: celular.value.trim(),
                 tipo: "cliente",
-                foto: `https://ui-avatars.com/api/?name=${encodeURIComponent(nome.value.trim())}&background=178195&color=fff`
+                foto: fotoUsuario,
+                cep: "",
+                cidade: "",
+                saltSenha: saltSenha,
+                hashSenha: hashSenha
             };
 
-            // Armazenamento dos dados
+            // Salva permanentemente a conta
+            usuarios.push(contaPersistente);
+
+            localStorage.setItem(
+                CHAVE_USUARIOS,
+                JSON.stringify(usuarios)
+            );
+
+            // Cria os dados da sessão, sem incluir a senha ou seu hash
+            const novoUsuario = {
+                id: contaPersistente.id,
+                nome: contaPersistente.nome,
+                email: contaPersistente.email,
+                telefone: contaPersistente.telefone,
+                tipo: contaPersistente.tipo,
+                foto: contaPersistente.foto,
+                cep: contaPersistente.cep,
+                cidade: contaPersistente.cidade
+            };
+
             localStorage.setItem("usuarioLogado", JSON.stringify(novoUsuario));
 
             sessionStorage.setItem("tipoUsuario", "cliente");
 
-            // Atualização da interface
+            // Atualiza a interface
             fecharModal();
             atualizarHeaderGlobal();
 
@@ -538,7 +602,19 @@ async function gerarHashSenha(senha, saltHex) {
                 `Conta criada com sucesso! Bem-vinda(o), ${novoUsuario.nome.split(" ")[0]}!`
             );
 
-        });
-    }
+        } catch (erro) {
+
+            console.error("Erro ao cadastrar usuário:", erro);
+
+            notificarGlobal("Não foi possível concluir o cadastro. Tente novamente.");
+
+        } finally {
+
+            btnCadastro.disabled = false;
+
+        }
+
+    });
+}
 
   });
