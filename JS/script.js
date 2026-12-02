@@ -261,12 +261,12 @@ if (erros.length > 0) {
 }
 
       const novoUsuario = {
-        nome: nome.value,
-        email: email.value,
-        tipo: 'cliente',
-        foto: `https://ui-avatars.com/api/?name=${encodeURIComponent(nome.value)}&background=178195&color=fff`
-      };
-
+    nome: nome.value,
+    email: email.value,
+    telefone: celular.value,
+    tipo: 'cliente',
+    foto: `https://ui-avatars.com/api/?name=${encodeURIComponent(nome.value)}&background=178195&color=fff`
+};
       localStorage.setItem('usuarioLogado', JSON.stringify(novoUsuario));
       sessionStorage.setItem('tipoUsuario', 'cliente');
 
