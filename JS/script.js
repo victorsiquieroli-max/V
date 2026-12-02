@@ -207,30 +207,7 @@ document.addEventListener('DOMContentLoaded', function() {
 
   const formCadastro = document.getElementById('form-cadastro');
   const btnCadastroSubmit = document.getElementById('btn-cadastro-submit');
-// Formatação e limitação do número de celular
-const campoCelular = document.getElementById('cad-celular');
 
-if (campoCelular) {
-    campoCelular.addEventListener('input', function() {
-
-        // Remove tudo que não for número e limita a 11 dígitos
-        const numeros = this.value.replace(/\D/g, '').slice(0, 11);
-
-        // Aplica a formatação do celular brasileiro
-        if (numeros.length <= 2) {
-            this.value = numeros.length === 2
-                ? `(${numeros})`
-                : numeros ? `(${numeros}` : '';
-        } else {
-            const ddd = numeros.slice(0, 2);
-            const numero = numeros.slice(2);
-
-            this.value = numero.length <= 5
-                ? `(${ddd}) ${numero}`
-                : `(${ddd}) ${numero.slice(0, 5)}-${numero.slice(5)}`;
-        }
-    });
-}
   if (formCadastro) {
     formCadastro.addEventListener('submit', function(e) {
       e.preventDefault();
