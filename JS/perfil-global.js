@@ -226,8 +226,8 @@ document.addEventListener("DOMContentLoaded", () => {
 
   function atualizarHeaderGlobal() {
     const usuarioLogado = JSON.parse(localStorage.getItem("usuarioLogado"));
-    const botoesEntrar = document.querySelectorAll("#btn-entrar-nav, .botao-entrar, .btn-entrar");
-    let btnPerfilExistente = document.getElementById("btn-perfil-nav");
+    const botoesEntrar = document.querySelectorAll("#btn-entrar-nav, .botao-entrar, .btn-entrar, [href='#login']");
+    let btnPerfilExistente = document.getElementById("btn-perfil-nav") || document.querySelector('a[href*="perfil.html"]');
 
     if (usuarioLogado) {
       const fotoUrl =
@@ -239,16 +239,28 @@ document.addEventListener("DOMContentLoaded", () => {
       if (btnPerfilExistente) {
         btnPerfilExistente.style.display = "flex";
         btnPerfilExistente.href = caminhoPerfil;
-        const img = btnPerfilExistente.querySelector("img");
-        if (img) img.src = fotoUrl;
+        btnPerfilExistente.title = `Perfil de ${usuarioLogado.nome}`;
+        let img = btnPerfilExistente.querySelector("img");
+        if (!img) {
+          btnPerfilExistente.innerHTML = "";
+          img = document.createElement("img");
+          img.style.cssText = "width:38px;height:38px;border-radius:50%;object-fit:cover;border:2px solid #178195;";
+          btnPerfilExistente.appendChild(img);
+        }
+        img.src = fotoUrl;
+        img.alt = usuarioLogado.nome;
       } else {
-        const containerAcoes = document.querySelector(".header-actions, .acoes-navegacao, .header-icons");
+        const primeiroBotaoEntrar = botoesEntrar[0];
+        const containerAcoes =
+          document.querySelector(".header-actions, .acoes-navegacao, .header-icons, .nav-actions, .acoes-header") ||
+          (primeiroBotaoEntrar ? primeiroBotaoEntrar.parentElement : document.querySelector("header nav, .barra-navegacao"));
+
         if (containerAcoes) {
           const linkPerfil = document.createElement("a");
           linkPerfil.href = caminhoPerfil;
           linkPerfil.id = "btn-perfil-nav";
           linkPerfil.title = `Perfil de ${usuarioLogado.nome}`;
-          linkPerfil.style.cssText = "display:flex;align-items:center;justify-content:center;text-decoration:none;";
+          linkPerfil.style.cssText = "display:flex;align-items:center;justify-content:center;text-decoration:none;flex-shrink:0;";
 
           const imgPerfil = document.createElement("img");
           imgPerfil.src = fotoUrl;
@@ -256,7 +268,11 @@ document.addEventListener("DOMContentLoaded", () => {
           imgPerfil.style.cssText = "width:38px;height:38px;border-radius:50%;object-fit:cover;border:2px solid #178195;";
 
           linkPerfil.appendChild(imgPerfil);
-          containerAcoes.insertBefore(linkPerfil, containerAcoes.firstChild);
+          if (primeiroBotaoEntrar && primeiroBotaoEntrar.parentElement === containerAcoes) {
+            containerAcoes.insertBefore(linkPerfil, primeiroBotaoEntrar);
+          } else {
+            containerAcoes.appendChild(linkPerfil);
+          }
         }
       }
     }
