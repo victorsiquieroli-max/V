@@ -1,6 +1,23 @@
 document.addEventListener("DOMContentLoaded", () => {
     const estaNaPastaHTML = window.location.pathname.includes("/HTML/");
     const caminhoPerfil = estaNaPastaHTML ? "perfil.html" : "HTML/perfil.html";
+    const caminhoColecaoADM = estaNaPastaHTML ? "colecaoADM.html" : "HTML/colecaoADM.html";
+
+    // Protege a coleção administrativa contra acessos sem permissão.
+    if (window.location.pathname.includes("colecaoADM.html")) {
+        let usuarioAtual = null;
+
+        try {
+            usuarioAtual = JSON.parse(localStorage.getItem("usuarioLogado"));
+        } catch (erro) {
+            usuarioAtual = null;
+        }
+
+        if (!usuarioAtual || usuarioAtual.tipo !== "admin") {
+            window.location.href = "colecao.html";
+            return;
+        }
+    }
   
     if (!document.getElementById("modal-auth")) {
       const styleModal = document.createElement("style");
@@ -172,6 +189,83 @@ document.addEventListener("DOMContentLoaded", () => {
       `;
       document.body.insertAdjacentHTML("beforeend", modalHTML);
     }
+
+  // Ajustes visuais e acessibilidade dos campos de senha do modal existente.
+  const estiloAjustesModal = document.createElement("style");
+  estiloAjustesModal.textContent = `
+    .campo-modal input::-ms-reveal,
+    .campo-modal input::-ms-clear { display: none; }
+    .btn-toggle-senha {
+      justify-content: center;
+      width: 28px;
+      height: 28px;
+      z-index: 5;
+      padding: 0;
+    }
+  `;
+  document.head.appendChild(estiloAjustesModal);
+
+  // Atualiza o contador de itens do carrinho.
+  window.atualizarBadgeCarrinho = function () {
+      let carrinho = [];
+
+      try {
+          const dadosCarrinho = JSON.parse(localStorage.getItem("mare_alta_carrinho") || "[]");
+          carrinho = Array.isArray(dadosCarrinho) ? dadosCarrinho : [];
+      } catch (erro) {
+          carrinho = [];
+      }
+
+      const totalItens = carrinho.reduce(
+          (total, item) => total + (Number(item.quantidade) || 1),
+          0
+      );
+
+      const iconesSacola = document.querySelectorAll(
+          '.icone-carrinho, a[href*="carrinho.html"]'
+      );
+
+      iconesSacola.forEach((icone) => {
+          if (!icone.querySelector("svg") && !icone.classList.contains("icone-carrinho")) return;
+
+          icone.style.position = "relative";
+
+          let badge = icone.querySelector(".badge-sacola-global");
+
+          if (!badge) {
+              badge = document.createElement("span");
+              badge.className = "badge-sacola-global";
+              badge.style.cssText = "position:absolute;top:-6px;right:-8px;background:#D95B43;color:#fff;font-size:10px;font-weight:700;min-width:18px;height:18px;border-radius:50px;display:flex;align-items:center;justify-content:center;padding:0 4px;box-shadow:0 2px 6px rgba(0,0,0,0.25);pointer-events:none;";
+              icone.appendChild(badge);
+          }
+
+          badge.textContent = totalItens;
+          badge.style.display = totalItens > 0 ? "flex" : "none";
+      });
+  };
+
+  window.atualizarBadgeCarrinho();
+  window.addEventListener("storage", window.atualizarBadgeCarrinho);
+
+  // Atualiza os links da coleção para administradores.
+  function atualizarLinksColecaoGlobal() {
+      let usuarioAtual = null;
+
+      try {
+          usuarioAtual = JSON.parse(localStorage.getItem("usuarioLogado"));
+      } catch (erro) {
+          usuarioAtual = null;
+      }
+
+      const isAdmin = usuarioAtual && usuarioAtual.tipo === "admin";
+
+      document.querySelectorAll('a[href*="colecao.html"]').forEach((link) => {
+          if (isAdmin) {
+              link.href = link.getAttribute("href").replace("colecao.html", "colecaoADM.html");
+          }
+      });
+  }
+
   // Formatação e limitação do número de celular
 const campoCelular = document.getElementById("cad-celular");
 
@@ -230,6 +324,8 @@ if (campoCelular) {
         }
       }
     }
+
+    atualizarLinksColecaoGlobal();
   
     atualizarHeaderGlobal();
   
@@ -324,27 +420,66 @@ async function gerarHashSenha(senha, saltHex) {
         .map(byte => byte.toString(16).padStart(2, "0"))
         .join("");
 }
-    document.addEventListener("click", (e) => {
-      const btnEntrar = e.target.closest("#btn-entrar-nav, .botao-entrar, .btn-entrar, [href='#login']");
-      if (btnEntrar) {
-        e.preventDefault();
-        abrirModal("login");
-      }
-  
-      const toggleSenha = e.target.closest(".btn-toggle-senha");
-      if (toggleSenha) {
-        e.preventDefault();
-        const input = toggleSenha.closest(".input-com-icone")?.querySelector("input");
-        if (input) {
-          const isPass = input.type === "password";
-          input.type = isPass ? "text" : "password";
-          toggleSenha.classList.toggle("senha-visivel", isPass);
+    // Listener único para autenticação, olhinho de senha e links administrativos.
+    if (!window.__mareAltaGlobalClickBound) {
+      window.__mareAltaGlobalClickBound = true;
+
+      document.addEventListener("click", (e) => {
+        const alvo = e.target.closest("#btn-entrar-nav, .botao-entrar, .btn-entrar, [href='#login']");
+
+        if (alvo) {
+          e.preventDefault();
+          e.stopImmediatePropagation();
+          abrirModal("login");
+          return;
         }
-      }
-    });
+
+        const toggleSenha = e.target.closest(".btn-toggle-senha");
+
+        if (toggleSenha) {
+          e.preventDefault();
+          e.stopImmediatePropagation();
+
+          const container = toggleSenha.closest(".input-com-icone") || toggleSenha.parentElement;
+          const input = container ? container.querySelector("input") : null;
+
+          if (input) {
+            const senhaOculta = input.type === "password";
+            input.type = senhaOculta ? "text" : "password";
+            toggleSenha.classList.toggle("senha-visivel", senhaOculta);
+          }
+          return;
+        }
+
+        const linkColecao = e.target.closest('a[href*="colecao.html"]');
+
+        if (linkColecao) {
+          let usuarioAtual = null;
+
+          try {
+            usuarioAtual = JSON.parse(localStorage.getItem("usuarioLogado"));
+          } catch (erro) {
+            usuarioAtual = null;
+          }
+
+          if (usuarioAtual && usuarioAtual.tipo === "admin") {
+            e.preventDefault();
+            e.stopImmediatePropagation();
+            window.location.href = linkColecao.getAttribute("href").replace("colecao.html", "colecaoADM.html");
+          }
+        }
+      }, true);
+    }
   
     document.getElementById("fechar-modal")?.addEventListener("click", fecharModal);
     modalAuth?.addEventListener("click", (e) => { if (e.target === modalAuth) fecharModal(); });
+
+    // Fecha o modal de autenticação com a tecla Escape.
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && modalAuth?.classList.contains("ativo")) {
+        fecharModal();
+      }
+    });
     botoesAba.forEach((btn) => btn.addEventListener("click", () => trocarAba(btn.dataset.tab)));
     document.getElementById("link-ir-recuperar")?.addEventListener("click", (e) => { e.preventDefault(); trocarAba("recuperar"); });
     document.getElementById("link-voltar-login")?.addEventListener("click", (e) => { e.preventDefault(); trocarAba("login"); });
@@ -601,8 +736,19 @@ if (formCadastroGlobal && !formCadastroGlobal.dataset.boundCadastro) {
         // Recupera as contas já cadastradas
         const usuarios = obterUsuariosCadastrados();
 
+        // Preserva os e-mails utilizados pelas contas demonstrativas.
+        const emailsReservados = ["admin@marealta.com", "cliente@marealta.com"];
+
+        if (emailsReservados.includes(emailNormalizado)) {
+            destacarErros([email]);
+            notificarGlobal("Este e-mail é reservado para uma conta demonstrativa.");
+            return;
+        }
+
         // Impede o cadastro de um e-mail já utilizado
-        if (usuarios.some(usuario => usuario.email === emailNormalizado)) {
+        if (usuarios.some(usuario =>
+            String(usuario.email || "").trim().toLowerCase() === emailNormalizado
+        )) {
 
             destacarErros([email]);
 
