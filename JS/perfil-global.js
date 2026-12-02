@@ -266,7 +266,64 @@ if (campoCelular) {
       toast.classList.add("ativo");
       setTimeout(() => toast.classList.remove("ativo"), 3200);
     }
-  
+  // ==========================================
+// ARMAZENAMENTO PERMANENTE DE USUÁRIOS
+// ==========================================
+
+const CHAVE_USUARIOS = "mareAltaUsuarios";
+
+// Recupera as contas cadastradas
+function obterUsuariosCadastrados() {
+    try {
+        const usuarios = JSON.parse(
+            localStorage.getItem(CHAVE_USUARIOS) || "[]"
+        );
+
+        return Array.isArray(usuarios) ? usuarios : [];
+    } catch (erro) {
+        return [];
+    }
+}
+
+// Gera um salt exclusivo para cada senha
+function gerarSaltSenha() {
+    const salt = new Uint8Array(16);
+    window.crypto.getRandomValues(salt);
+
+    return Array.from(salt)
+        .map(byte => byte.toString(16).padStart(2, "0"))
+        .join("");
+}
+
+// Gera o hash da senha utilizando PBKDF2
+async function gerarHashSenha(senha, saltHex) {
+    const salt = new Uint8Array(
+        saltHex.match(/.{1,2}/g).map(byte => parseInt(byte, 16))
+    );
+
+    const chave = await window.crypto.subtle.importKey(
+        "raw",
+        new TextEncoder().encode(senha),
+        "PBKDF2",
+        false,
+        ["deriveBits"]
+    );
+
+    const resultado = await window.crypto.subtle.deriveBits(
+        {
+            name: "PBKDF2",
+            salt: salt,
+            iterations: 250000,
+            hash: "SHA-256"
+        },
+        chave,
+        256
+    );
+
+    return Array.from(new Uint8Array(resultado))
+        .map(byte => byte.toString(16).padStart(2, "0"))
+        .join("");
+}
     document.addEventListener("click", (e) => {
       const btnEntrar = e.target.closest("#btn-entrar-nav, .botao-entrar, .btn-entrar, [href='#login']");
       if (btnEntrar) {
