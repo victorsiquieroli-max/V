@@ -566,7 +566,37 @@
             window.location.href = '../index.html';
             return;
         }
+// Sincroniza as alterações com a conta permanente
+function sincronizarContaPermanente() {
 
+    // Contas antigas ou demonstrativas podem não possuir ID
+    if (!usuarioLogado.id) return;
+
+    const contas = JSON.parse(
+        localStorage.getItem('mareAltaUsuarios') || '[]'
+    );
+
+    const indice = contas.findIndex(
+        conta => conta.id === usuarioLogado.id
+    );
+
+    if (indice === -1) return;
+
+    contas[indice] = {
+        ...contas[indice],
+        nome: usuarioLogado.nome,
+        email: usuarioLogado.email,
+        telefone: usuarioLogado.telefone,
+        foto: usuarioLogado.foto,
+        cep: usuarioLogado.cep,
+        cidade: usuarioLogado.cidade
+    };
+
+    localStorage.setItem(
+        'mareAltaUsuarios',
+        JSON.stringify(contas)
+    );
+}
         function preencherDados() {
             $('#perfil-nome').text(usuarioLogado.nome);
             $('#perfil-email').text(usuarioLogado.email);
@@ -621,20 +651,39 @@
                 const novoCep = ($('#input-cep').val() || '').trim();
                 const novaCidade = ($('#input-cidade').val() || '').trim();
 
-                if (!novoNome || !novoEmail) {
-                    mostrarToastPerfil('Preencha nome e e-mail antes de salvar.');
-                    emEdicao = true;
-                    return;
-                }
+                const campoEmail = document.getElementById('input-email');
+
+if (!novoNome || !novoEmail || !campoEmail.checkValidity()) {
+    mostrarToastPerfil('Preencha um nome e um e-mail válido.');
+    emEdicao = true;
+    return;
+}
+
+// Verifica se o novo e-mail já pertence a outra conta
+const contasCadastradas = JSON.parse(
+    localStorage.getItem('mareAltaUsuarios') || '[]'
+);
+
+const emailDuplicado = contasCadastradas.some(
+    conta =>
+        conta.email.toLowerCase() === novoEmail.toLowerCase() &&
+        conta.id !== usuarioLogado.id
+);
+
+if (emailDuplicado) {
+    mostrarToastPerfil('Este e-mail já está sendo utilizado por outra conta.');
+    emEdicao = true;
+    return;
+}
 
                 usuarioLogado.nome = novoNome;
-                usuarioLogado.email = novoEmail;
+                usuarioLogado.email = novoEmail.toLowerCase();
                 usuarioLogado.telefone = novoTelefone;
                 usuarioLogado.cep = novoCep;
                 usuarioLogado.cidade = novaCidade;
 
                 localStorage.setItem('usuarioLogado', JSON.stringify(usuarioLogado));
-
+                sincronizarContaPermanente();
                const db = JSON.parse(localStorage.getItem('mare_alta_db'));
                 if (db && Array.isArray(db.Perfil)) {
                     const perfilDb = db.Perfil.find(
@@ -682,6 +731,7 @@
             leitor.onload = function (evento) {
                 usuarioLogado.foto = evento.target.result;
                 localStorage.setItem('usuarioLogado', JSON.stringify(usuarioLogado));
+                sincronizarContaPermanente();
                 preencherDados();
                 mostrarToastPerfil('Foto de perfil atualizada!');
             };
