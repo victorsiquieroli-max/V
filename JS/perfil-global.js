@@ -369,11 +369,6 @@ async function gerarHashSenha(senha, saltHex) {
             db = null;
           }
         }
-    
-        const CREDENCIAIS = {
-          cliente: { email: "cliente@marealta.com", senha: "Cliente123", nome: "Marina Silva" },
-          admin: { email: "admin@marealta.com", senha: "Admin123", nome: "Administrador Maré Alta" }
-        };
 
 let user = null;
 
