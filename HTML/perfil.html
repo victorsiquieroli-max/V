@@ -566,37 +566,7 @@
             window.location.href = '../index.html';
             return;
         }
-// Sincroniza as alterações com a conta permanente
-function sincronizarContaPermanente() {
 
-    // Contas antigas ou demonstrativas podem não possuir ID
-    if (!usuarioLogado.id) return;
-
-    const contas = JSON.parse(
-        localStorage.getItem('mareAltaUsuarios') || '[]'
-    );
-
-    const indice = contas.findIndex(
-        conta => conta.id === usuarioLogado.id
-    );
-
-    if (indice === -1) return;
-
-    contas[indice] = {
-        ...contas[indice],
-        nome: usuarioLogado.nome,
-        email: usuarioLogado.email,
-        telefone: usuarioLogado.telefone,
-        foto: usuarioLogado.foto,
-        cep: usuarioLogado.cep,
-        cidade: usuarioLogado.cidade
-    };
-
-    localStorage.setItem(
-        'mareAltaUsuarios',
-        JSON.stringify(contas)
-    );
-}
         function preencherDados() {
             $('#perfil-nome').text(usuarioLogado.nome);
             $('#perfil-email').text(usuarioLogado.email);
@@ -613,6 +583,30 @@ function sincronizarContaPermanente() {
         }
 
         preencherDados();
+
+        // Carrega pedidos reais finalizados no carrinho
+        const pedidosGerados = JSON.parse(localStorage.getItem('mare_alta_pedidos')) || {};
+        const listaCodigos = Object.keys(pedidosGerados);
+        if (listaCodigos.length > 0) {
+            const totalPedidos = 2 + listaCodigos.length;
+            $('.btn-aba-perfil').eq(1).text(`Meus Pedidos (${totalPedidos})`);
+            listaCodigos.reverse().forEach(cod => {
+                const ped = pedidosGerados[cod];
+                $('#aba-pedidos').prepend(`
+                    <div class="cartao-pedido">
+                        <div class="info-pedido">
+                            <h4>Pedido #${ped.codigo}</h4>
+                            <p>Previsão: ${ped.previsao} • <strong>${ped.transportadora}</strong></p>
+                            <p style="margin-top: 4px; font-size: 12px; color: #888;">${ped.produto}</p>
+                        </div>
+                        <div style="display:flex;align-items:center;gap:10px;">
+                            <span class="status-badge status-transito">${ped.status}</span>
+                            <a href="rastreio.html" style="font-size:12px;color:#0A436C;font-weight:600;">Rastrear</a>
+                        </div>
+                    </div>
+                `);
+            });
+        }
 
         $('#input-cep').on('input', function () {
             let cep = $(this).val().replace(/\D/g, '');
@@ -651,39 +645,20 @@ function sincronizarContaPermanente() {
                 const novoCep = ($('#input-cep').val() || '').trim();
                 const novaCidade = ($('#input-cidade').val() || '').trim();
 
-                const campoEmail = document.getElementById('input-email');
-
-if (!novoNome || !novoEmail || !campoEmail.checkValidity()) {
-    mostrarToastPerfil('Preencha um nome e um e-mail válido.');
-    emEdicao = true;
-    return;
-}
-
-// Verifica se o novo e-mail já pertence a outra conta
-const contasCadastradas = JSON.parse(
-    localStorage.getItem('mareAltaUsuarios') || '[]'
-);
-
-const emailDuplicado = contasCadastradas.some(
-    conta =>
-        conta.email.toLowerCase() === novoEmail.toLowerCase() &&
-        conta.id !== usuarioLogado.id
-);
-
-if (emailDuplicado) {
-    mostrarToastPerfil('Este e-mail já está sendo utilizado por outra conta.');
-    emEdicao = true;
-    return;
-}
+                if (!novoNome || !novoEmail) {
+                    mostrarToastPerfil('Preencha nome e e-mail antes de salvar.');
+                    emEdicao = true;
+                    return;
+                }
 
                 usuarioLogado.nome = novoNome;
-                usuarioLogado.email = novoEmail.toLowerCase();
+                usuarioLogado.email = novoEmail;
                 usuarioLogado.telefone = novoTelefone;
                 usuarioLogado.cep = novoCep;
                 usuarioLogado.cidade = novaCidade;
 
                 localStorage.setItem('usuarioLogado', JSON.stringify(usuarioLogado));
-                sincronizarContaPermanente();
+
                const db = JSON.parse(localStorage.getItem('mare_alta_db'));
                 if (db && Array.isArray(db.Perfil)) {
                     const perfilDb = db.Perfil.find(
@@ -731,7 +706,6 @@ if (emailDuplicado) {
             leitor.onload = function (evento) {
                 usuarioLogado.foto = evento.target.result;
                 localStorage.setItem('usuarioLogado', JSON.stringify(usuarioLogado));
-                sincronizarContaPermanente();
                 preencherDados();
                 mostrarToastPerfil('Foto de perfil atualizada!');
             };
